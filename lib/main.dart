@@ -1,122 +1,138 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'data/sample_data.dart';
+import 'models/announcement.dart';
+import 'models/assignment.dart';
+import 'models/subject_attendance.dart';
+import 'models/timetable_slot.dart';
+import 'models/user_role.dart';
+import 'screens/login_screen.dart';
+import 'screens/professor_shell.dart';
+import 'screens/student_shell.dart';
+
 void main() {
-  runApp(const MyApp());
+  runApp(const AttendanceCompanionApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class AttendanceCompanionApp extends StatefulWidget {
+  const AttendanceCompanionApp({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<AttendanceCompanionApp> createState() => _AttendanceCompanionAppState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _AttendanceCompanionAppState extends State<AttendanceCompanionApp> {
+  UserRole? _activeRole;
+  String _userIdentifier = '';
+  int _reminderLeadMinutes = 15;
 
-  void _incrementCounter() {
+  List<SubjectAttendance> _attendance = SampleData.attendanceList();
+  List<TimetableSlot> _slots = SampleData.timetableSlots();
+  List<Assignment> _assignments = SampleData.assignments();
+  List<Announcement> _announcements = SampleData.announcements();
+
+  void _handleLogin(UserRole role, String identifier) {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _activeRole = role;
+      _userIdentifier = identifier;
+    });
+  }
+
+  void _handleLogout() {
+    setState(() {
+      _activeRole = null;
+      _userIdentifier = '';
+    });
+  }
+
+  void _handleToggleAssignment(String assignmentId) {
+    setState(() {
+      _assignments = _assignments.map((item) {
+        if (item.id != assignmentId) return item;
+        return item.copyWith(isCompletedLocally: !item.isCompletedLocally);
+      }).toList();
+    });
+  }
+
+  void _handleUpdateSlotStatus(
+    String slotId,
+    TimetableStatus status,
+    String? note,
+  ) {
+    setState(() {
+      _slots = _slots.map((slot) {
+        if (slot.id != slotId) return slot;
+        return slot.copyWith(status: status, changeNote: note);
+      }).toList();
+    });
+  }
+
+  void _handleRecordAttendance(String subjectId, bool attended) {
+    setState(() {
+      _attendance = _attendance.map((sub) {
+        if (sub.subjectId != subjectId) return sub;
+        return sub.copyWith(
+          attendedClasses: attended
+              ? sub.attendedClasses + 1
+              : sub.attendedClasses,
+          totalClasses: sub.totalClasses + 1,
+          lastUpdated: DateTime.now(),
+        );
+      }).toList();
+    });
+  }
+
+  void _handleAddAnnouncement(Announcement announcement) {
+    setState(() {
+      _announcements = [announcement, ..._announcements];
+    });
+  }
+
+  void _handleAddAssignment(Assignment assignment) {
+    setState(() {
+      _assignments = [assignment, ..._assignments];
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+    Widget home;
+    if (_activeRole == null) {
+      home = LoginScreen(onLogin: _handleLogin);
+    } else if (_activeRole == UserRole.student) {
+      home = StudentShell(
+        userIdentifier: _userIdentifier,
+        reminderLeadMinutes: _reminderLeadMinutes,
+        onReminderLeadChanged: (mins) =>
+            setState(() => _reminderLeadMinutes = mins),
+        slots: _slots,
+        attendance: _attendance,
+        assignments: _assignments,
+        onToggleAssignmentDone: _handleToggleAssignment,
+        announcements: _announcements,
+        onLogout: _handleLogout,
+      );
+    } else {
+      home = ProfessorShell(
+        userIdentifier: _userIdentifier,
+        slots: _slots,
+        onUpdateSlotStatus: _handleUpdateSlotStatus,
+        attendance: _attendance,
+        onRecordClassAttendance: _handleRecordAttendance,
+        onAddAnnouncement: _handleAddAnnouncement,
+        onAddAssignment: _handleAddAssignment,
+        onLogout: _handleLogout,
+      );
+    }
+
+    return MaterialApp(
+      title: 'Attendance Companion',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+        useMaterial3: true,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+      home: home,
     );
   }
 }
