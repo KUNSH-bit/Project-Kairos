@@ -1,5 +1,6 @@
 enum UserRole {
   student,
+  admin,
   professor;
 
   static UserRole fromApiString(String? value) {
@@ -8,6 +9,9 @@ enum UserRole {
         return UserRole.student;
       case 'professor':
         return UserRole.professor;
+      case 'admin':
+      case 'administrator':
+        return UserRole.admin;
       default:
         return UserRole.student;
     }

@@ -1,9 +1,92 @@
 import '../models/announcement.dart';
 import '../models/assignment.dart';
+import '../models/student_roster_item.dart';
 import '../models/subject_attendance.dart';
 import '../models/timetable_slot.dart';
+import '../models/user_profile.dart';
+import '../models/user_role.dart';
 
 class SampleData {
+  static const UserProfile demoStudent = UserProfile(
+    id: 'usr_stu_1',
+    fullName: 'Aarav Mehta',
+    age: 19,
+    rollOrFacultyId: '24CS1042',
+    gender: 'Male',
+    department: 'Computer Science & Engineering',
+    role: UserRole.student,
+  );
+
+  static const UserProfile demoProfessor = UserProfile(
+    id: 'usr_prof_1',
+    fullName: 'Dr. Kavita Rao',
+    age: 41,
+    rollOrFacultyId: 'FAC-CS-019',
+    gender: 'Female',
+    department: 'Computer Science & Engineering',
+    role: UserRole.professor,
+  );
+
+  static const UserProfile demoAdmin = UserProfile(
+    id: 'usr_adm_1',
+    fullName: 'Vikramaditya Sen',
+    age: 36,
+    rollOrFacultyId: 'ADM-001',
+    gender: 'Male',
+    department: 'Academic Operations',
+    role: UserRole.admin,
+  );
+
+  static List<UserProfile> directoryUsers() => const [
+    demoStudent,
+    UserProfile(
+      id: 'usr_stu_2',
+      fullName: 'Ananya Nair',
+      age: 19,
+      rollOrFacultyId: '24CS1088',
+      gender: 'Female',
+      department: 'Computer Science & Engineering',
+      role: UserRole.student,
+    ),
+    demoProfessor,
+    UserProfile(
+      id: 'usr_prof_2',
+      fullName: 'Prof. Rajesh Verma',
+      age: 46,
+      rollOrFacultyId: 'FAC-CS-007',
+      gender: 'Male',
+      department: 'Computer Science & Engineering',
+      role: UserRole.professor,
+    ),
+  ];
+
+  static List<StudentRosterItem> rosterForSubject(String subjectId) {
+    return const [
+      StudentRosterItem(
+        studentId: 'usr_stu_1',
+        fullName: 'Aarav Mehta',
+        rollNumber: '24CS1042',
+      ),
+      StudentRosterItem(
+        studentId: 'usr_stu_2',
+        fullName: 'Ananya Nair',
+        rollNumber: '24CS1088',
+      ),
+      StudentRosterItem(
+        studentId: 'usr_stu_3',
+        fullName: 'Rohan Kulkarni',
+        rollNumber: '24CS1104',
+      ),
+      StudentRosterItem(
+        studentId: 'usr_stu_4',
+        fullName: 'Meera Iyer',
+        rollNumber: '24CS1121',
+      ),
+    ];
+  }
+
+  // Keep attendanceList(), timetableSlots(), assignments(), and announcements()
+  // from Stage 3 below this point.
   static List<SubjectAttendance> attendanceList() {
     final now = DateTime.now();
     return [
@@ -59,7 +142,7 @@ class SampleData {
         startTime: at(11, 30),
         endTime: at(12, 30),
         status: TimetableStatus.rescheduled,
-        changeNote: 'Moved from 10:30 AM to 11:30 AM; now in Lab-2',
+        changeNote: 'Moved to 11:30 AM in Lab-2',
       ),
       TimetableSlot(
         id: 'slot_3',
@@ -70,7 +153,7 @@ class SampleData {
         startTime: at(14, 0),
         endTime: at(15, 0),
         status: TimetableStatus.cancelled,
-        changeNote: 'Cancelled today due to department seminar',
+        changeNote: 'Cancelled today',
       ),
     ];
   }
@@ -118,6 +201,14 @@ class SampleData {
         authorName: 'Dr. R. Sharma',
         subjectName: 'Data Structures & Algorithms',
         postedAt: now.subtract(const Duration(days: 1)),
+      ),
+      Announcement(
+        id: 'ann_3',
+        title: 'Campus Wi-Fi Maintenance',
+        body: 'Network upgrade scheduled tonight from 1:00 AM to 3:00 AM.',
+        authorName: 'IT Desk',
+        subjectName: null,
+        postedAt: now.subtract(const Duration(hours: 5)),
       ),
     ];
   }
