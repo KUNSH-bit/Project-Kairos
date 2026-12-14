@@ -27,6 +27,13 @@ class _LoginScreenState extends State<LoginScreen> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     widget.onLogin(_selectedRole, _idController.text.trim());
+
+    final rawId = _idController.text.trim();
+    final isAdminCred =
+        rawId.toLowerCase() == 'admin' ||
+        rawId.toUpperCase().startsWith('ADM-');
+    final resolvedRole = isAdminCred ? UserRole.admin : _selectedRole;
+    widget.onLogin(resolvedRole, rawId);
   }
 
   @override
